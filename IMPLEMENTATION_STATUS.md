@@ -19,8 +19,8 @@ Convenții:
 F7×8, F8×3, F9×5, F10×5).
 
 **De lămurit ÎNAINTE de a continua F4-T0** (detalii în D-023):
-1. Owner: confirmă dacă `supabase/migrations/20261118_generation_token_accounting.sql` a fost rulată.
-   Codul din `c1dc0e3` o cere; fără ea nu se trimite nicio cerere AI.
+1. ~~Migrația `20261118_generation_token_accounting.sql`.~~ **Confirmată de owner ca rulată
+   (2026-12-03).**
 2. Owner: confirmă ce versiune de `generate-course-content` și `analyze-slide` e publicată. Run-ul CI
    #36 (pe `c1dc0e3`) a eșuat, la fel #34 și #35; ultimul `success` văzut în ultimele 6 run-uri: #33.
 3. Test nou roșu: `GenerationProgressModal.test.ts` → `sumTokenUsage` compară exact numere zecimale
@@ -30,7 +30,8 @@ F7×8, F8×3, F9×5, F10×5).
 D-003 și testul de la punctul 3). Starea CI citită din API-ul GitHub Actions. Supabase (schemă și
 funcții live) NU a fost verificat.
 
-**Pasul imediat următor:** owner-ul răspunde la punctele 1–2. Apoi: smoke F1-T4 + smoke oprire
+**Pasul imediat următor:** owner-ul răspunde la punctul 2 (conectorul Supabase al agentului nu are
+permisiune pe proiect, deci nu se poate verifica din sesiune). Apoi: smoke F1-T4 + smoke oprire
 generare, SQL de persistare a contractelor M4 (de pregătit și postat în chat), continuare F4-T0.
 Până la repararea CI nu se fac push-uri care ating `supabase/functions/**`.
 
@@ -531,7 +532,7 @@ Regula corectă (deja în `CLAUDE.md § 1`, respectată de aici înainte): Claud
 
 | ☐ fără confirmare scrisă | `supabase/migrations/20260904_claude_pricing.sql` | Preț Claude în `usage_logs_with_cost`. |
 | ☐ fără confirmare scrisă | `supabase/migrations/20260905_admin_unlimited_ai_credits.sql` | Operații AI nelimitate pentru `role='admin'`. |
-| ☐ fără confirmare scrisă — **cerută de codul din `c1dc0e3`** | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
+| ☑ confirmat de owner 2026-12-03 | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
 
 **Coada §B a fost goală la 2026-08-17; rândurile ☐ de mai sus au fost adăugate la 2026-12-03.** Se redeschide la prima migrație nouă scrisă de aici: se adaugă un
 rând cu ☐, se postează SQL-ul complet în chat, se bifează doar după confirmarea scrisă a owner-ului
@@ -672,10 +673,10 @@ fără intrare în acest fișier. Schimbă `GenerationProgressModal.tsx`, ambele
 `generation_run_id`, cu rezervare de cost înaintea apelului; retry-uri SDK dezactivate; clientul nu
 trimite cereri AI dacă evidența de tokeni nu e disponibilă. Prețurile `$2/$10` per milion sunt fixate
 în SQL și în client.
-**Stare neconfirmată:** rularea migrației și versiunea publicată a funcțiilor; run-ul CI #36 pe acest
-commit a eșuat. La F4-T0 de verificat dacă plafonul de `$0,50` e compatibil cu o generare completă de
+**Stare:** migrația confirmată de owner ca rulată (2026-12-03). Versiunea publicată a funcțiilor rămâne
+neconfirmată; run-ul CI #36 pe acest commit a eșuat. La F4-T0 de verificat dacă plafonul de `$0,50` e compatibil cu o generare completă de
 ~25 de apeluri.
-**Recomandare:** owner-ul confirmă migrația și publicarea înaintea oricărui smoke.
+**Recomandare:** owner-ul confirmă publicarea funcțiilor înaintea oricărui smoke.
 
 ### D-019 — Poarta M4 cere contracte înainte ca fluxul activ să le poată genera
 **Severitate:** blocant pentru M4; ordinea M4/F4 necesită atenție la poarta M4.
