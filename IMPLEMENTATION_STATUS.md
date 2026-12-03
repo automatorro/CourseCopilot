@@ -30,6 +30,12 @@ F7×8, F8×3, F9×5, F10×5).
 D-003 și testul de la punctul 3). Starea CI citită din API-ul GitHub Actions. Supabase (schemă și
 funcții live) NU a fost verificat.
 
+**Indiciu pentru punctul 2 (test al owner-ului din Supabase, 2026-12-03):** funcția live aruncă
+`Missing course_id` la `index.ts:3414` (eroare normală fără `course_id`). Linia 3414 corespunde
+codului din `3970120` (2026-10-16); în `c1dc0e3` este 3479. Deci `generate-course-content` live pare
+să NU conțină ultimele modificări. Deducție din numărul de linie, de confirmat prin republicare.
+`analyze-slide` neverificat.
+
 **Pasul imediat următor:** owner-ul răspunde la punctul 2 (conectorul Supabase al agentului nu are
 permisiune pe proiect, deci nu se poate verifica din sesiune). Apoi: smoke F1-T4 + smoke oprire
 generare, SQL de persistare a contractelor M4 (de pregătit și postat în chat), continuare F4-T0.
