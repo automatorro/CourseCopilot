@@ -11,7 +11,27 @@ Convenții:
 
 ---
 
-## ▶ REIA DE AICI (scris 2026-12-03, S20 — F4-T0 activ; verificare de stare, fără cod modificat)
+## ▶ REIA DE AICI (scris 2026-12-03, S20 — test timpuriu de calitate gata de rulat)
+
+**Task curent:** test de calitate pe UN modul, înainte de F4-T0 (decizie owner 2026-12-03: „testul
+întâi"; revizuire de plan făcută la poarta M4). F4-T0 așteaptă rezultatul.
+
+**Gata:** `scripts/quality-test.mjs` + CLI + teste (7/7). Generează manual, fișă(e) de exercițiu, ghid
+și flow cu prompturile F3 neschimbate, model `claude-sonnet-5`, local, fără Supabase/deploy. Slide-urile
+sunt excluse (F7). Verificat doar cu răspunsuri simulate și cu o cheie falsă (401): **nicio generare
+reală încă**. `npm run typecheck` verde; vitest 39/41 (D-003 + testul de rotunjire).
+
+**Pasul imediat următor (owner):** în PowerShell, din repo: `$env:ANTHROPIC_API_KEY = "<cheia>"`, apoi
+`npm run quality:test`. Rezultatul apare în `quality-test-output/<data>-ro-m1/` (ignorat de git);
+owner-ul completează notele din `RAPORT.md`. Pentru o nouă rundă pe același contract:
+`npm run quality:test -- --contract <cale>/contract.json`.
+
+**Regulă de decizie (max. 3 runde de ajustare a prompturilor):** medie ≥4 și nicio notă sub 3 →
+continuăm F4; aproape de prag → calibrare înainte de infrastructură; slab → reproiectare de la zero.
+
+---
+
+## ▶ REIA DE AICI — istoric (scris 2026-12-03, S20 — verificare de stare)
 
 **Task curent:** F4-T0 (neschimbat). În cod nu există încă `start_generation` și niciun worker pe server.
 
@@ -670,6 +690,19 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
+### D-024 — Fluxul live cere maximum 2048 tokeni de ieșire, cu thinking implicit activ
+**Severitate:** potențial ridicată (materiale trunchiate sau goale). **Constatare statică
+(2026-12-03), neverificată pe producție:** în `c1dc0e3`, rezervarea de cost cere
+`p_requested_output_tokens: 2048`; apelul Claude nu setează `thinking`, iar la `claude-sonnet-5`
+thinking-ul e activ implicit și se scade din `max_tokens`. Nu am găsit verificare de
+`stop_reason === 'max_tokens'` în provider. **Recomandare:** de verificat la smoke-ul din aplicație
+(texte tăiate); de rezolvat înainte de F4-T2. Nu se repară acum.
+
+### D-025 — `npm run m4:contracts` și `test:m4-contracts` nu mai pornesc pe Node 26
+**Severitate:** mică. Node 26 nu mai are `--experimental-transform-types`, iar
+`validate-module-contract.ts` folosește o proprietate de constructor pe care type stripping o respinge.
+Testul de calitate ocolește problema (rulează prin `vite-node`). **Recomandare:** rezolvare la F4.
+
 ### D-023 — Commit-ul `c1dc0e3` (plafon de cost pe generare) nu era consemnat în status
 **Severitate:** ridicată; poate bloca generarea, deci și smoke-urile și F4.
 **Context (constatat 2026-12-03).** `c1dc0e3` („tokens max allowance", 2026-11-18) a intrat pe `main`
@@ -935,6 +968,7 @@ Reprodus și pe HEAD-ul curat (înainte de modificările F0), deci defectul e pr
 | 2026-11-16 | S19 | F3-T6 DONE · deploy manual confirmat | `modelTier` (`standard`/`premium`) propagat până la Claude; ambele rămân pe `claude-sonnet-5` până la decizia F6; tier-ul premium izolat în cache, retry-ul păstrează tier-ul. Typecheck verde; Vitest 27/28 (D-003); smoke Node 24 și `node --check` verzi; test Deno focalizat adăugat, runner indisponibil local. Commit `a125874` împins pe `main`; workflow #34 failed (`--yes` cerut, nimic schimbat), apoi owner-ul a confirmat deploy manual reușit din Dashboard cu helper-ele inline. M4 owner approval rămâne poarta următoare; CI automation încă trebuie rezolvat pentru push-uri viitoare. |
 | 2026-11-16 | S19 (M4 prep) | D-019 · harness minimal aprobat owner | Harness local RO+EN pentru 4 module de 60 min (8 contracte), schema Zod + validator determinist și un retry; output JSON local, fără DML remote. Test harness 7/7, typecheck verde; Vitest 27/28 (D-003). Nicio generare live executată. Următorul pas: owner-ul rulează scriptul cu cheia locală și aduce JSON-ul pentru review. |
 | 2026-12-03 | S20 | Fără cod — verificare de stare cerută de owner | Bilanț plan v2.0: 17 DONE, 1 SKIPPED, 33 rămase. Consemnat `c1dc0e3` (D-023), adăugate 3 migrații neconfirmate în §B. Typecheck verde; Vitest 32/34. CI #36 eșuat. |
+| 2026-12-03 | S20 | Test timpuriu de calitate (decizie owner) | `scripts/quality-test*.mjs`, `npm run quality:test`. D-024, D-025. Fără atingere `supabase/functions/**`. Așteaptă rularea owner-ului cu cheia API. |
 
 ### D-012 — Local terminal lacks Node/npm; cannot execute local repro here
 **Notă de renumerotare (2026-08-08, corectată 2026-08-17).** Acest discovery a fost scris inițial cu ID-ul `D-005`, care era deja folosit informal pentru „CI-ul de deploy Supabase eșuează" — cel referit din `CLAUDE.md § Convenții de lucru → CI`. Renumerotat aici la `D-012`. **Corecție S07:** o intrare `### D-005` nu a existat niciodată în acest fișier (ID-urile prezente sunt D-001…D-004, D-007…D-009, D-011…D-014; lipsesc D-005, D-006, D-010), deci trimiterea de mai sus la „`D-005` mai jos" era o referință moartă. Toate referințele la „D-005 = lipsă Node" au fost înlocuite cu D-012, iar cele la „D-005 = CI roșu" cu **D-014**, care documentează subiectul cap-coadă, inclusiv rezolvarea. ID-urile sărite rămân sărite — nu se reciclează.

@@ -17,6 +17,7 @@
     "postinstall": "node scripts/copy-tinymce.js",
     "m4:contracts": "node --experimental-transform-types scripts/m4-contract-harness.mjs",
     "test:m4-contracts": "node --experimental-transform-types --test scripts/m4-contract-harness.node-test.mjs",
+    "quality:test": "vite-node scripts/quality-test-cli.mjs",
     "test": "vitest",
     "export-samples": "node --loader ts-node/esm src/tests/exportSamples.ts"
   },

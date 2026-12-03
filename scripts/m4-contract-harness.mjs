@@ -13,7 +13,7 @@ const DEFAULT_WORKSPACE_ID = 'wrkspc_01CfRoZ5D1KYnNSLd7i8C1Yz';
 const CONTRACT_VERSION = 1;
 const LANGUAGES = ['ro', 'en'];
 
-const COURSE = {
+export const COURSE = {
   ro: {
     title: 'Managementul Stakeholderilor pentru Manageri de Proiect Juniori',
     description:
@@ -52,7 +52,7 @@ const COURSE = {
   },
 };
 
-const MODULES = [
+export const MODULES = [
   {
     title: {
       ro: 'Identificarea și cartografierea stakeholderilor',
