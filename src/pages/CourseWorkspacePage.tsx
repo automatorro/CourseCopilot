@@ -1183,6 +1183,51 @@ const CourseWorkspacePage: React.FC = () => {
     return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin text-gold" size={32} /></div>;
   }
 
+  // Takes priority over the routing below: a course reload while generating must not
+  // swap this view out, because unmounting the modal aborts the generation (D-027).
+  if (showGenerationModal) {
+    return (
+      <div className="relative h-screen bg-gray-50 dark:bg-gray-900">
+        <div className="flex items-center justify-center h-full">
+          <Loader2 className="animate-spin text-gold" size={32} />
+          <span className="ml-2 text-gray-500">Generating course content...</span>
+        </div>
+        <GenerationProgressModal
+          isOpen={true}
+          key={generationVersion}
+          onClose={async () => {
+            setShowGenerationModal(false);
+            
+            // Refresh course data to check for updated DNA
+            try {
+                const { data: latestCourse } = await supabase
+                    .from('courses')
+                    .select('*')
+                    .eq('id', course.id)
+                    .single();
+                if (latestCourse) {
+                    setCourse(latestCourse);
+                }
+                
+                // If we closed without generating materials, go back to blueprint
+                if (!hasGeneratedMaterials(latestCourse?.steps)) {
+                  setShowBlueprintReview(true);
+                }
+            } catch (e) {
+                console.error("Failed to refresh course on modal close", e);
+                // Fallback
+                if (!hasGeneratedMaterials(course.steps)) {
+                  setShowBlueprintReview(true);
+                }
+            }
+          }}
+          course={course}
+          onComplete={handleGenerationComplete}
+        />
+      </div>
+    );
+  }
+
   // Phase 1.4: Conditional rendering based on  course state
   if (showLOGenerator) {
     return (
@@ -1351,49 +1396,6 @@ const CourseWorkspacePage: React.FC = () => {
             />
           )}
         </div>
-      </div>
-    );
-  }
-
-  if (showGenerationModal) {
-    return (
-      <div className="relative h-screen bg-gray-50 dark:bg-gray-900">
-        <div className="flex items-center justify-center h-full">
-          <Loader2 className="animate-spin text-gold" size={32} />
-          <span className="ml-2 text-gray-500">Generating course content...</span>
-        </div>
-        <GenerationProgressModal
-          isOpen={true}
-          key={generationVersion}
-          onClose={async () => {
-            setShowGenerationModal(false);
-            
-            // Refresh course data to check for updated DNA
-            try {
-                const { data: latestCourse } = await supabase
-                    .from('courses')
-                    .select('*')
-                    .eq('id', course.id)
-                    .single();
-                if (latestCourse) {
-                    setCourse(latestCourse);
-                }
-                
-                // If we closed without generating materials, go back to blueprint
-                if (!hasGeneratedMaterials(latestCourse?.steps)) {
-                  setShowBlueprintReview(true);
-                }
-            } catch (e) {
-                console.error("Failed to refresh course on modal close", e);
-                // Fallback
-                if (!hasGeneratedMaterials(course.steps)) {
-                  setShowBlueprintReview(true);
-                }
-            }
-          }}
-          course={course}
-          onComplete={handleGenerationComplete}
-        />
       </div>
     );
   }

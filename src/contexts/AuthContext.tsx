@@ -11,6 +11,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const userSnapshot = (u: User) =>
+  JSON.stringify([u.id, u.email, u.plan, u.role, u.first_name, u.last_name, u.user_metadata, u.app_metadata]);
+
+// supabase-js re-announces the session every time the tab becomes visible again. A new
+// object with the same data would re-run every effect that depends on `user`, which
+// reloaded the course and unmounted an in-progress generation (D-027).
+export const keepSameUser = (previous: User | null, next: User): User =>
+  previous && userSnapshot(previous) === userSnapshot(next) ? previous : next;
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,7 +41,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
           if (error && error.code !== 'PGRST116') {
             console.error('Error fetching profile:', error);
-            setUser(null);
+            // A failed re-check must not log out a user who is already loaded.
+            setUser(previous => (previous?.id === session.user.id ? previous : null));
           } else {
             const rawPlan = profile?.plan;
             
@@ -59,7 +69,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               first_name: profile?.first_name,
               last_name: profile?.last_name,
             };
-            setUser(fullUser);
+            setUser(previous => keepSameUser(previous, fullUser));
             // Best-effort: if this session was preceded by an anonymous demo,
             // flip the demo_sessions row and drop the local id. Idempotent —
             // subsequent SIGNED_INs on the same browser no-op silently.
