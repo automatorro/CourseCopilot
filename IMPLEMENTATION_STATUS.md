@@ -27,7 +27,8 @@ owner-ul completează notele din `RAPORT.md`. Pentru o nouă rundă pe același 
 `npm run quality:test -- --contract <cale>/contract.json`.
 
 **Producție (2026-12-03):** D-026 închis, obiectivele se generează. Generarea completă a unui curs
-cu noul control de cost (plafon $0,50) încă NU e verificată.
+cu noul control de cost (plafon $0,50) încă NU e verificată. Owner: generarea pornește, dar revenirea în
+filă o oprește (D-027, reparație propusă, așteaptă aprobare; vezi și D-028, D-029).
 
 **Regulă de decizie (max. 3 runde de ajustare a prompturilor):** medie ≥4 și nicio notă sub 3 →
 continuăm F4; aproape de prag → calibrare înainte de infrastructură; slab → reproiectare de la zero.
@@ -692,6 +693,30 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 ## Descoperiri
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
+
+### D-027 — Revenirea în filă oprește generarea (cauză găsită, reparația așteaptă aprobare)
+**Severitate:** blocant pentru smoke-ul de generare. **Context (2026-12-03, raportat de owner în
+producție).** Lanțul, din citirea codului (nereprodus local): supabase-js emite `SIGNED_IN` când fila
+redevine vizibilă → `AuthContext` pune un obiect `user` nou → `fetchCourseData` (depinde de `user`) se
+schimbă și cursul e reîncărcat → rutarea din `CourseWorkspacePage` pune `showBlueprintReview(true)`
+(există doar checkpoint-uri) → ramura de blueprint se randează înaintea ramurii de generare → modalul e
+demontat și își anulează cererea → la următoarea deschidere cere „manual resume”. Cererea aflată în zbor
+se poate factura fără ca rezultatul să fie păstrat.
+**Propunere (≤2 fișiere, fără schemă):** `AuthContext` păstrează același obiect `user` când datele nu s-au
+schimbat; în `CourseWorkspacePage` ecranul de generare are prioritate față de rutare. **Nu** rezolvă
+închiderea filei sau navigarea în altă pagină: vezi D-029.
+
+### D-028 — Dialogul de generare amestecă română și engleză
+**Severitate:** medie (vizibil utilizatorului). Texte scrise direct în engleză în
+`GenerationProgressModal.tsx` (mesajul și butonul de reluare, contorul de tokeni). Owner: la fel în multe
+alte locuri din aplicație. **Recomandare:** trecere completă pe chei de traducere, inventar înainte de
+reparare (peste plafonul de 2 fișiere); F2 e închis, deci F8/F9 sau o fază separată, decide owner-ul.
+
+### D-029 — Generarea e condusă din browser
+**Severitate:** mare (cerință owner: generarea continuă și cu fila închisă). Pașii sunt rulați de
+`GenerationProgressModal`; demontarea sau închiderea filei îi oprește. Soluția e deja în plan: F4-T0
+(job + unități, worker pe server), care atinge doar fluxul nou pe contracte, nu pe cel legacy.
+**De decis de owner:** F4-T0 înaintea testului de calitate sau după.
 
 ### D-026 — „non-2xx status code” la crearea cursului în producție (ÎNCHIS 2026-12-03)
 **Severitate:** blocant pentru folosirea aplicației. **Context (2026-12-03):** pe coursecopilot.app, la
