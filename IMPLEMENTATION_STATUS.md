@@ -31,6 +31,12 @@ F7×8, F8×3, F9×5, F10×5).
 D-003 și testul de la punctul 3). Starea CI citită din API-ul GitHub Actions. Supabase (schemă și
 funcții live) NU a fost verificat.
 
+**Atenție (2026-12-03):** fișierul contractelor M4 aprobate
+(`coursecopilot-m4-contracts-*.json`) NU a fost găsit pe mașina `Sales-Victor` (căutat în Temp,
+Downloads, Documents, Desktop, repo). Dacă nu există pe altă mașină, contractele trebuie regenerate cu
+`npm run m4:contracts` și reaprobate. Owner-ul cere continuarea implementării; s-a propus un test
+timpuriu de calitate (local, pe un modul) înainte de F4-T0 — **așteaptă decizia owner-ului**.
+
 **Pasul imediat următor:** smoke F1-T4 + smoke oprire generare (owner, din aplicație), apoi SQL-ul
 de persistare a contractelor M4 (de pregătit și postat în chat) și continuarea F4-T0.
 Până la repararea CI nu se fac push-uri care ating `supabase/functions/**`.
