@@ -21,8 +21,9 @@ F7×8, F8×3, F9×5, F10×5).
 **De lămurit ÎNAINTE de a continua F4-T0** (detalii în D-023):
 1. ~~Migrația `20261118_generation_token_accounting.sql`.~~ **Confirmată de owner ca rulată
    (2026-12-03).**
-2. Owner: confirmă ce versiune de `generate-course-content` și `analyze-slide` e publicată. Run-ul CI
-   #36 (pe `c1dc0e3`) a eșuat, la fel #34 și #35; ultimul `success` văzut în ultimele 6 run-uri: #33.
+2. ~~Versiunea publicată a funcțiilor.~~ **Rezolvat 2026-12-03:** owner-ul a publicat manual din CLI
+   `generate-course-content` și `analyze-slide`. `ping` live → `version: 4.0-COST-CONTROL`,
+   `tokenAccounting: true`. Workflow-ul CI rămâne nereparat.
 3. Test nou roșu: `GenerationProgressModal.test.ts` → `sumTokenUsage` compară exact numere zecimale
    (0.44999999999999996 vs 0.45). Nereparat.
 
@@ -30,15 +31,8 @@ F7×8, F8×3, F9×5, F10×5).
 D-003 și testul de la punctul 3). Starea CI citită din API-ul GitHub Actions. Supabase (schemă și
 funcții live) NU a fost verificat.
 
-**Indiciu pentru punctul 2 (test al owner-ului din Supabase, 2026-12-03):** funcția live aruncă
-`Missing course_id` la `index.ts:3414` (eroare normală fără `course_id`). Linia 3414 corespunde
-codului din `3970120` (2026-10-16); în `c1dc0e3` este 3479. Deci `generate-course-content` live pare
-să NU conțină ultimele modificări. Deducție din numărul de linie, de confirmat prin republicare.
-`analyze-slide` neverificat.
-
-**Pasul imediat următor:** owner-ul răspunde la punctul 2 (conectorul Supabase al agentului nu are
-permisiune pe proiect, deci nu se poate verifica din sesiune). Apoi: smoke F1-T4 + smoke oprire
-generare, SQL de persistare a contractelor M4 (de pregătit și postat în chat), continuare F4-T0.
+**Pasul imediat următor:** smoke F1-T4 + smoke oprire generare (owner, din aplicație), apoi SQL-ul
+de persistare a contractelor M4 (de pregătit și postat în chat) și continuarea F4-T0.
 Până la repararea CI nu se fac push-uri care ating `supabase/functions/**`.
 
 ---
@@ -679,10 +673,9 @@ fără intrare în acest fișier. Schimbă `GenerationProgressModal.tsx`, ambele
 `generation_run_id`, cu rezervare de cost înaintea apelului; retry-uri SDK dezactivate; clientul nu
 trimite cereri AI dacă evidența de tokeni nu e disponibilă. Prețurile `$2/$10` per milion sunt fixate
 în SQL și în client.
-**Stare:** migrația confirmată de owner ca rulată (2026-12-03). Versiunea publicată a funcțiilor rămâne
-neconfirmată; run-ul CI #36 pe acest commit a eșuat. La F4-T0 de verificat dacă plafonul de `$0,50` e compatibil cu o generare completă de
-~25 de apeluri.
-**Recomandare:** owner-ul confirmă publicarea funcțiilor înaintea oricărui smoke.
+**Stare (închis 2026-12-03):** migrația rulată și ambele funcții publicate manual de owner; `ping`
+live confirmă `4.0-COST-CONTROL`. Rămân deschise: CI-ul de deploy și verificarea plafonului de cost
+la F4-T0.
 
 ### D-019 — Poarta M4 cere contracte înainte ca fluxul activ să le poată genera
 **Severitate:** blocant pentru M4; ordinea M4/F4 necesită atenție la poarta M4.
