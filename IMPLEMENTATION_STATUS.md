@@ -26,8 +26,8 @@ reală încă**. `npm run typecheck` verde; vitest 39/41 (D-003 + testul de rotu
 owner-ul completează notele din `RAPORT.md`. Pentru o nouă rundă pe același contract:
 `npm run quality:test -- --contract <cale>/contract.json`.
 
-**Prioritar (2026-12-03):** eroare în producție la crearea cursului, D-026. Așteaptă body-ul
-răspunsului de la owner.
+**Producție (2026-12-03):** D-026 închis, obiectivele se generează. Generarea completă a unui curs
+cu noul control de cost (plafon $0,50) încă NU e verificată.
 
 **Regulă de decizie (max. 3 runde de ajustare a prompturilor):** medie ≥4 și nicio notă sub 3 →
 continuăm F4; aproape de prag → calibrare înainte de infrastructură; slab → reproiectare de la zero.
@@ -693,7 +693,7 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
-### D-026 — „non-2xx status code” la crearea cursului în producție (cauză identificată, DESCHIS)
+### D-026 — „non-2xx status code” la crearea cursului în producție (ÎNCHIS 2026-12-03)
 **Severitate:** blocant pentru folosirea aplicației. **Context (2026-12-03):** pe coursecopilot.app, la
 `generate_learning_objectives`, după publicarea funcțiilor din `c1dc0e3`. Răspunsul funcției:
 `Could not find the function public.reserve_generation_ai_cost(...) in the schema cache`. Deci RPC-ul
@@ -701,7 +701,7 @@ din `20261118_generation_token_accounting.sql` nu e vizibil pentru API: migrați
 proiectul `kyoxcpyrqlbsychviulm` sau cache-ul de schemă e învechit.
 **Reparare:** owner-ul rulează din nou migrația (idempotentă) + `NOTIFY pgrst, 'reload schema';`.
 **Stare:** făcut de owner (2026-12-03); interogarea întoarce ambele funcții. Urmează retestarea din
-aplicație; D-026 se închide doar după confirmare.
+aplicație; Owner confirmă: generarea obiectivelor merge în producție.
 
 ### D-024 — Posibile răspunsuri tăiate din cauza plafonului de ieșire
 **Severitate:** necunoscută, neverificată. **Corectură (2026-12-03):** nota inițială spunea greșit că
