@@ -561,7 +561,7 @@ Regula corectă (deja în `CLAUDE.md § 1`, respectată de aici înainte): Claud
 
 | ☐ fără confirmare scrisă | `supabase/migrations/20260904_claude_pricing.sql` | Preț Claude în `usage_logs_with_cost`. |
 | ☐ fără confirmare scrisă | `supabase/migrations/20260905_admin_unlimited_ai_credits.sql` | Operații AI nelimitate pentru `role='admin'`. |
-| ☑ confirmat de owner 2026-12-03 | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
+| ☐ așteaptă re-rulare (RPC invizibil în producție, D-026) | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
 
 **Coada §B a fost goală la 2026-08-17; rândurile ☐ de mai sus au fost adăugate la 2026-12-03.** Se redeschide la prima migrație nouă scrisă de aici: se adaugă un
 rând cu ☐, se postează SQL-ul complet în chat, se bifează doar după confirmarea scrisă a owner-ului
@@ -693,12 +693,13 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
-### D-026 — „non-2xx status code” la crearea cursului în producție (DESCHIS)
-**Severitate:** blocant pentru folosirea aplicației. **Context (2026-12-03):** raportat de owner pe
-coursecopilot.app după publicarea manuală a funcțiilor din `c1dc0e3`. Cauza NU este identificată:
-lipsește body-ul răspunsului. Ipoteză de verificat: pasul de obiective de învățare
-(`generate_learning_objectives`), care afișează exact mesajul generic; pe drumul lui sunt noi
-rezervarea de cost, numărarea tokenilor și evidența obligatorie din `user_usage`.
+### D-026 — „non-2xx status code” la crearea cursului în producție (cauză identificată, DESCHIS)
+**Severitate:** blocant pentru folosirea aplicației. **Context (2026-12-03):** pe coursecopilot.app, la
+`generate_learning_objectives`, după publicarea funcțiilor din `c1dc0e3`. Răspunsul funcției:
+`Could not find the function public.reserve_generation_ai_cost(...) in the schema cache`. Deci RPC-ul
+din `20261118_generation_token_accounting.sql` nu e vizibil pentru API: migrația nu e aplicată pe
+proiectul `kyoxcpyrqlbsychviulm` sau cache-ul de schemă e învechit.
+**Reparare:** owner-ul rulează din nou migrația (idempotentă) + `NOTIFY pgrst, 'reload schema';`.
 
 ### D-024 — Posibile răspunsuri tăiate din cauza plafonului de ieșire
 **Severitate:** necunoscută, neverificată. **Corectură (2026-12-03):** nota inițială spunea greșit că
