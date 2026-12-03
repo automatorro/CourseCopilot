@@ -26,6 +26,9 @@ reală încă**. `npm run typecheck` verde; vitest 39/41 (D-003 + testul de rotu
 owner-ul completează notele din `RAPORT.md`. Pentru o nouă rundă pe același contract:
 `npm run quality:test -- --contract <cale>/contract.json`.
 
+**Prioritar (2026-12-03):** eroare în producție la crearea cursului, D-026. Așteaptă body-ul
+răspunsului de la owner.
+
 **Regulă de decizie (max. 3 runde de ajustare a prompturilor):** medie ≥4 și nicio notă sub 3 →
 continuăm F4; aproape de prag → calibrare înainte de infrastructură; slab → reproiectare de la zero.
 
@@ -690,13 +693,18 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
-### D-024 — Fluxul live cere maximum 2048 tokeni de ieșire, cu thinking implicit activ
-**Severitate:** potențial ridicată (materiale trunchiate sau goale). **Constatare statică
-(2026-12-03), neverificată pe producție:** în `c1dc0e3`, rezervarea de cost cere
-`p_requested_output_tokens: 2048`; apelul Claude nu setează `thinking`, iar la `claude-sonnet-5`
-thinking-ul e activ implicit și se scade din `max_tokens`. Nu am găsit verificare de
-`stop_reason === 'max_tokens'` în provider. **Recomandare:** de verificat la smoke-ul din aplicație
-(texte tăiate); de rezolvat înainte de F4-T2. Nu se repară acum.
+### D-026 — „non-2xx status code” la crearea cursului în producție (DESCHIS)
+**Severitate:** blocant pentru folosirea aplicației. **Context (2026-12-03):** raportat de owner pe
+coursecopilot.app după publicarea manuală a funcțiilor din `c1dc0e3`. Cauza NU este identificată:
+lipsește body-ul răspunsului. Ipoteză de verificat: pasul de obiective de învățare
+(`generate_learning_objectives`), care afișează exact mesajul generic; pe drumul lui sunt noi
+rezervarea de cost, numărarea tokenilor și evidența obligatorie din `user_usage`.
+
+### D-024 — Posibile răspunsuri tăiate din cauza plafonului de ieșire
+**Severitate:** necunoscută, neverificată. **Corectură (2026-12-03):** nota inițială spunea greșit că
+fluxul principal cere 2048 tokeni. `generate-course-content` cere **8192**; 2048 este în
+`analyze-slide`. Rămâne valabil: thinking-ul implicit se scade din `max_tokens`, iar în provider nu am
+găsit verificare de `stop_reason === 'max_tokens'`. De urmărit la smoke (texte tăiate).
 
 ### D-025 — `npm run m4:contracts` și `test:m4-contracts` nu mai pornesc pe Node 26
 **Severitate:** mică. Node 26 nu mai are `--experimental-transform-types`, iar
