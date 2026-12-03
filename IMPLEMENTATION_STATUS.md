@@ -11,7 +11,32 @@ Convenții:
 
 ---
 
-## ▶ REIA DE AICI (scris 2026-11-18 — F4-T0 activ; fix oprire generare verificat)
+## ▶ REIA DE AICI (scris 2026-12-03, S20 — F4-T0 activ; verificare de stare, fără cod modificat)
+
+**Task curent:** F4-T0 (neschimbat). În cod nu există încă `start_generation` și niciun worker pe server.
+
+**Bilanț plan v2.0:** din 51 de task-uri, 17 DONE, 1 SKIPPED (F0-T3), 33 rămase (F1-T4, F4×8, F6×3,
+F7×8, F8×3, F9×5, F10×5).
+
+**De lămurit ÎNAINTE de a continua F4-T0** (detalii în D-023):
+1. Owner: confirmă dacă `supabase/migrations/20261118_generation_token_accounting.sql` a fost rulată.
+   Codul din `c1dc0e3` o cere; fără ea nu se trimite nicio cerere AI.
+2. Owner: confirmă ce versiune de `generate-course-content` și `analyze-slide` e publicată. Run-ul CI
+   #36 (pe `c1dc0e3`) a eșuat, la fel #34 și #35; ultimul `success` văzut în ultimele 6 run-uri: #33.
+3. Test nou roșu: `GenerationProgressModal.test.ts` → `sumTokenUsage` compară exact numere zecimale
+   (0.44999999999999996 vs 0.45). Nereparat.
+
+**Verificat în S20 (2026-12-03):** `npm run typecheck` verde; `npx vitest run` → 32/34 (eșecuri:
+D-003 și testul de la punctul 3). Starea CI citită din API-ul GitHub Actions. Supabase (schemă și
+funcții live) NU a fost verificat.
+
+**Pasul imediat următor:** owner-ul răspunde la punctele 1–2. Apoi: smoke F1-T4 + smoke oprire
+generare, SQL de persistare a contractelor M4 (de pregătit și postat în chat), continuare F4-T0.
+Până la repararea CI nu se fac push-uri care ating `supabase/functions/**`.
+
+---
+
+## ▶ REIA DE AICI — istoric (scris 2026-11-18 — F4-T0 activ; fix oprire generare verificat)
 
 **Task curent:** F4-T0 — orchestrarea pe server a generării bazate pe contracte, fără a schimba fluxul legacy.
 
@@ -504,7 +529,11 @@ Regula corectă (deja în `CLAUDE.md § 1`, respectată de aici înainte): Claud
 | ☑ confirmat de owner 2026-08-14 | `supabase/migrations/20260718_lead_capture.sql` — tabelele `waitlist_leads`, `demo_sessions` | Owner a verificat în Supabase Studio: **ambele tabele există**. Semnalul inițial (commit `683605c`, 19 iul, adăugase un fallback în UI „pentru cazul în care tabela nu există încă") e depășit — migrația a fost rulată între timp. |
 | ☑ confirmat de owner 2026-08-14 | Coloanele `course_steps.is_completed` / `course_steps.status` (valoarea `'draft'`) | Owner a verificat în Supabase Studio: **ambele coloane există**. Confirmă ipoteza „există din schema de bază, creată direct în Studio înainte de convenția de migrații" — nu există migrație în repo care să le adauge, și nu e nevoie de una. Feature-ul de draft/resume (`f3cb0f0`) scrie deci în coloane reale, nu eșuează silențios. |
 
-**Coada §B e goală la 2026-08-17.** Se redeschide la prima migrație nouă scrisă de aici: se adaugă un
+| ☐ fără confirmare scrisă | `supabase/migrations/20260904_claude_pricing.sql` | Preț Claude în `usage_logs_with_cost`. |
+| ☐ fără confirmare scrisă | `supabase/migrations/20260905_admin_unlimited_ai_credits.sql` | Operații AI nelimitate pentru `role='admin'`. |
+| ☐ fără confirmare scrisă — **cerută de codul din `c1dc0e3`** | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
+
+**Coada §B a fost goală la 2026-08-17; rândurile ☐ de mai sus au fost adăugate la 2026-12-03.** Se redeschide la prima migrație nouă scrisă de aici: se adaugă un
 rând cu ☐, se postează SQL-ul complet în chat, se bifează doar după confirmarea scrisă a owner-ului
 (`CLAUDE.md § Reguli owner → 1`).
 
@@ -633,6 +662,20 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 ## Descoperiri
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
+
+### D-023 — Commit-ul `c1dc0e3` (plafon de cost pe generare) nu era consemnat în status
+**Severitate:** ridicată; poate bloca generarea, deci și smoke-urile și F4.
+**Context (constatat 2026-12-03).** `c1dc0e3` („tokens max allowance", 2026-11-18) a intrat pe `main`
+fără intrare în acest fișier. Schimbă `GenerationProgressModal.tsx`, ambele funcții
+(`generate-course-content`, `analyze-slide`), README-ul de arhitectură și adaugă migrația
+`20261118_generation_token_accounting.sql`. Efecte văzute în diff: plafon `$0,50` per
+`generation_run_id`, cu rezervare de cost înaintea apelului; retry-uri SDK dezactivate; clientul nu
+trimite cereri AI dacă evidența de tokeni nu e disponibilă. Prețurile `$2/$10` per milion sunt fixate
+în SQL și în client.
+**Stare neconfirmată:** rularea migrației și versiunea publicată a funcțiilor; run-ul CI #36 pe acest
+commit a eșuat. La F4-T0 de verificat dacă plafonul de `$0,50` e compatibil cu o generare completă de
+~25 de apeluri.
+**Recomandare:** owner-ul confirmă migrația și publicarea înaintea oricărui smoke.
 
 ### D-019 — Poarta M4 cere contracte înainte ca fluxul activ să le poată genera
 **Severitate:** blocant pentru M4; ordinea M4/F4 necesită atenție la poarta M4.
@@ -885,6 +928,7 @@ Reprodus și pe HEAD-ul curat (înainte de modificările F0), deci defectul e pr
 | 2026-09-30 | S14 | Fără cod — analiză de direcție cerută de owner | Comparat planul v2.0 cu 4 comportamente-țintă (fără AI după editor, cache precis, reluare exactă, generare autonomă cu browserul închis). Descoperit și notat **D-015** (orchestrarea e în browser; planul nu o mută pe server) și **D-016** (branch `claude/context-rlv61y` cu F3-T2 deja scris, nemergiat). Propunere de amendament neinvaziv prezentată owner-ului; nimic implementat. |
 | 2026-11-16 | S19 | F3-T6 DONE · deploy manual confirmat | `modelTier` (`standard`/`premium`) propagat până la Claude; ambele rămân pe `claude-sonnet-5` până la decizia F6; tier-ul premium izolat în cache, retry-ul păstrează tier-ul. Typecheck verde; Vitest 27/28 (D-003); smoke Node 24 și `node --check` verzi; test Deno focalizat adăugat, runner indisponibil local. Commit `a125874` împins pe `main`; workflow #34 failed (`--yes` cerut, nimic schimbat), apoi owner-ul a confirmat deploy manual reușit din Dashboard cu helper-ele inline. M4 owner approval rămâne poarta următoare; CI automation încă trebuie rezolvat pentru push-uri viitoare. |
 | 2026-11-16 | S19 (M4 prep) | D-019 · harness minimal aprobat owner | Harness local RO+EN pentru 4 module de 60 min (8 contracte), schema Zod + validator determinist și un retry; output JSON local, fără DML remote. Test harness 7/7, typecheck verde; Vitest 27/28 (D-003). Nicio generare live executată. Următorul pas: owner-ul rulează scriptul cu cheia locală și aduce JSON-ul pentru review. |
+| 2026-12-03 | S20 | Fără cod — verificare de stare cerută de owner | Bilanț plan v2.0: 17 DONE, 1 SKIPPED, 33 rămase. Consemnat `c1dc0e3` (D-023), adăugate 3 migrații neconfirmate în §B. Typecheck verde; Vitest 32/34. CI #36 eșuat. |
 
 ### D-012 — Local terminal lacks Node/npm; cannot execute local repro here
 **Notă de renumerotare (2026-08-08, corectată 2026-08-17).** Acest discovery a fost scris inițial cu ID-ul `D-005`, care era deja folosit informal pentru „CI-ul de deploy Supabase eșuează" — cel referit din `CLAUDE.md § Convenții de lucru → CI`. Renumerotat aici la `D-012`. **Corecție S07:** o intrare `### D-005` nu a existat niciodată în acest fișier (ID-urile prezente sunt D-001…D-004, D-007…D-009, D-011…D-014; lipsesc D-005, D-006, D-010), deci trimiterea de mai sus la „`D-005` mai jos" era o referință moartă. Toate referințele la „D-005 = lipsă Node" au fost înlocuite cu D-012, iar cele la „D-005 = CI roșu" cu **D-014**, care documentează subiectul cap-coadă, inclusiv rezolvarea. ID-urile sărite rămân sărite — nu se reciclează.
