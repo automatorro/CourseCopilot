@@ -561,7 +561,7 @@ Regula corectă (deja în `CLAUDE.md § 1`, respectată de aici înainte): Claud
 
 | ☐ fără confirmare scrisă | `supabase/migrations/20260904_claude_pricing.sql` | Preț Claude în `usage_logs_with_cost`. |
 | ☐ fără confirmare scrisă | `supabase/migrations/20260905_admin_unlimited_ai_credits.sql` | Operații AI nelimitate pentru `role='admin'`. |
-| ☐ așteaptă re-rulare (RPC invizibil în producție, D-026) | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
+| ☑ re-rulată și verificată de owner 2026-12-03 (ambele RPC există în `pg_proc`) | `supabase/migrations/20261118_generation_token_accounting.sql` | `user_usage.generation_run_id`, tabela `ai_generation_cost_reservations`, RPC-urile `reserve_generation_ai_cost` / `settle_generation_ai_cost` (D-023). |
 
 **Coada §B a fost goală la 2026-08-17; rândurile ☐ de mai sus au fost adăugate la 2026-12-03.** Se redeschide la prima migrație nouă scrisă de aici: se adaugă un
 rând cu ☐, se postează SQL-ul complet în chat, se bifează doar după confirmarea scrisă a owner-ului
@@ -700,6 +700,8 @@ Notează aici orice descoperire sau nelămurire care apare în timpul execuției
 din `20261118_generation_token_accounting.sql` nu e vizibil pentru API: migrația nu e aplicată pe
 proiectul `kyoxcpyrqlbsychviulm` sau cache-ul de schemă e învechit.
 **Reparare:** owner-ul rulează din nou migrația (idempotentă) + `NOTIFY pgrst, 'reload schema';`.
+**Stare:** făcut de owner (2026-12-03); interogarea întoarce ambele funcții. Urmează retestarea din
+aplicație; D-026 se închide doar după confirmare.
 
 ### D-024 — Posibile răspunsuri tăiate din cauza plafonului de ieșire
 **Severitate:** necunoscută, neverificată. **Corectură (2026-12-03):** nota inițială spunea greșit că
