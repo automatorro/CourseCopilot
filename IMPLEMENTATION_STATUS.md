@@ -28,7 +28,8 @@ owner-ul completează notele din `RAPORT.md`. Pentru o nouă rundă pe același 
 
 **Producție (2026-12-03):** D-026 închis, obiectivele se generează. Generarea completă a unui curs
 cu noul control de cost (plafon $0,50) încă NU e verificată. Owner: generarea pornește, dar revenirea în
-filă o oprește (D-027, reparație propusă, așteaptă aprobare; vezi și D-028, D-029).
+filă o oprea (D-027, reparat; **owner verifică**: pornește generarea, schimbă fila, revino — trebuie să
+continue). Vezi și D-028, D-029.
 
 **Regulă de decizie (max. 3 runde de ajustare a prompturilor):** medie ≥4 și nicio notă sub 3 →
 continuăm F4; aproape de prag → calibrare înainte de infrastructură; slab → reproiectare de la zero.
@@ -694,7 +695,7 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
-### D-027 — Revenirea în filă oprește generarea (cauză găsită, reparația așteaptă aprobare)
+### D-027 — Revenirea în filă oprește generarea (reparat, așteaptă verificarea în producție)
 **Severitate:** blocant pentru smoke-ul de generare. **Context (2026-12-03, raportat de owner în
 producție).** Lanțul, din citirea codului (nereprodus local): supabase-js emite `SIGNED_IN` când fila
 redevine vizibilă → `AuthContext` pune un obiect `user` nou → `fetchCourseData` (depinde de `user`) se
@@ -702,7 +703,8 @@ schimbă și cursul e reîncărcat → rutarea din `CourseWorkspacePage` pune `s
 (există doar checkpoint-uri) → ramura de blueprint se randează înaintea ramurii de generare → modalul e
 demontat și își anulează cererea → la următoarea deschidere cere „manual resume”. Cererea aflată în zbor
 se poate factura fără ca rezultatul să fie păstrat.
-**Propunere (≤2 fișiere, fără schemă):** `AuthContext` păstrează același obiect `user` când datele nu s-au
+**Reparat în `4060425` (aprobat owner 2026-12-03; 2 fișiere de cod + 1 test, fără schemă). Ramura din
+`CourseWorkspacePage` nu are test automat (nu există mediu DOM în proiect):** `AuthContext` păstrează același obiect `user` când datele nu s-au
 schimbat; în `CourseWorkspacePage` ecranul de generare are prioritate față de rutare. **Nu** rezolvă
 închiderea filei sau navigarea în altă pagină: vezi D-029.
 
