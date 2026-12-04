@@ -739,6 +739,15 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
+### D-031 — Deploy-ul din CI se oprește: CLI-ul cere confirmare (`--yes`)
+**Severitate:** blocant pentru orice schimbare de edge function (deci și pentru F4); producția nu e
+afectată. **Context (2026-12-04, run 47310704419, push `64d32b3`):** `supabase functions deploy` se
+oprește cu „Confirmation required … This run can't ask because stdout is not a terminal. Nothing was
+changed. Re-run with --yes to confirm.” Nu e o problemă de secrete. Push-ul în cauză schimba doar
+prompturi nefolosite de funcția live. Run-urile eșuate din 2026-11-18 nu au fost verificate.
+**Propunere:** `--yes` pe cele trei linii din `.github/workflows/deploy-supabase-functions.yml`.
+**Așteaptă:** aprobarea owner-ului (primul run reușit deployează toate cele trei funcții din `main`).
+
 ### D-030 — Manualul facilitatorului depășește limitele funcției (HTTP 546)
 **Severitate:** blocant, generarea nu se poate termina. **Context (2026-12-04, producție, consola
 owner-ului):** pasul 9/11, `generate_manual_part`, modulul 0 → status 546 (Supabase oprește funcția la
