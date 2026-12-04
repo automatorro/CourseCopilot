@@ -27,22 +27,31 @@ const contract = {
 };
 
 /** Fake Anthropic endpoint: answers by recognizing which prompt skeleton was sent. */
-function fakeFetch({ prompts = [], manualStopReason = 'end_turn', failOn } = {}) {
+function fakeFetch({ prompts = [], requests = [], manualStopReason = 'end_turn', failOn } = {}) {
   return async (_url, options) => {
-    const prompt = JSON.parse(options.body).messages[0].content;
+    const request = JSON.parse(options.body);
+    const prompt = request.messages[0].content;
     prompts.push(prompt);
+    requests.push(request);
     let text;
     let stop_reason = 'end_turn';
     if (prompt.includes('professional translator')) {
       const input = JSON.parse(prompt.slice(prompt.indexOf('{', prompt.indexOf('INPUT (')), prompt.indexOf('}', prompt.indexOf('INPUT (')) + 1));
       text = JSON.stringify(Object.fromEntries(Object.keys(input).map(key => [key, `RO-${key}`])));
+    } else if (prompt.includes('senior instructional designer')) {
+      text = JSON.stringify({
+        ...contract,
+        objective: { ...contract.objective, statement: 'Mapează stakeholderii unui proiect.' },
+      });
     } else if (prompt.includes('participant manuals')) {
       text = '{{BLOCK_HEADER_TOKEN b1}}\n\nProză.\n\n{{BLOCK_HEADER_TOKEN b2}}\n\nSinergie.\n\n{{BLOCK_HEADER_TOKEN b3}}\n\nPunte.';
       stop_reason = manualStopReason;
     } else if (prompt.includes('experiential learning')) {
-      text = '# Fișa';
+      text = '# Fișa participantului';
+    } else if (prompt.includes('private notes')) {
+      text = '# Fișa trainerului';
     } else if (prompt.includes('facilitation guides')) {
-      text = '{{BLOCK_HEADER_TOKEN b1}}\nSpui.\n{{BLOCK_HEADER_TOKEN b2}}\nSpui.';
+      text = '## {{BLOCK_HEADER_TOKEN b1}}\nSpui.\n{{BLOCK_HEADER_TOKEN b2}}\nSpui.';
     } else if (prompt.includes('master facilitator')) {
       text = '| tabel |';
     } else {
@@ -76,6 +85,11 @@ describe('applyBlockHeaders', () => {
     expect(result.text).toBe('### 1. Un caz trăit (15 min)\ntext');
     expect(result.missing).toEqual(['b2']);
   });
+
+  it.each(['## ', '### ', '## ### ', '#'])('does not double a "%s" prefix written by the model', prefix => {
+    const result = applyBlockHeaders(`${prefix}{{BLOCK_HEADER_TOKEN b1}}\ntext`, contract, ['b1']);
+    expect(result.text).toBe('### 1. Un caz trăit (15 min)\ntext');
+  });
 });
 
 describe('buildAgenda', () => {
@@ -99,25 +113,54 @@ describe('runQualityTest', () => {
 
   const read = name => readFile(join(outputDir, name), 'utf8');
 
-  it('renders the four deliverables of one module from an existing contract', async () => {
+  it('renders the deliverables of one module from an existing contract', async () => {
     const prompts = [];
+    const requests = [];
     const result = await runQualityTest({
       apiKey: 'test', language: 'ro', moduleIndex: 0, contract, outputDir,
-      fetchImpl: fakeFetch({ prompts }),
+      fetchImpl: fakeFetch({ prompts, requests }),
     });
 
     expect(await readdir(outputDir)).toEqual(expect.arrayContaining([
-      '1-manual-participant.md', '2-fisa-exercitiu-1.md', '3-ghid-trainer.md',
-      '4-trainer-flow.md', 'contract.json', 'RAPORT.md',
+      '1-manual-participant.md', '2-fisa-participant-1.md', '2-fisa-trainer-1.md',
+      '3-ghid-trainer.md', '4-trainer-flow.md', 'contract.json', 'RAPORT.md',
     ]));
-    // labels + manual + 1 exercise + guide + flow; the contract is reused
-    expect(result.calls).toBe(5);
-    expect(result.costUsd).toBeCloseTo(5 * (1000 * 2 + 2000 * 10) / 1_000_000, 10);
+    // labels + manual + participant sheet + trainer sheet + guide + flow; the contract is reused
+    expect(result.calls).toBe(6);
+    expect(result.costUsd).toBeCloseTo(6 * (1000 * 2 + 2000 * 10) / 1_000_000, 10);
     expect(await read('1-manual-participant.md')).toContain('### 1. Un caz trăit (15 min)');
     for (const prompt of prompts) {
       expect(prompt).not.toMatch(/\{\{(?!BLOCK_HEADER_TOKEN)/);
     }
-    expect(prompts[1]).toContain('RO-reflection');
+    for (const request of requests) {
+      expect(request.thinking).toEqual({ type: 'disabled' });
+    }
+    const [, , participantSheet, trainerSheet, guide] = prompts;
+    // The trainer notes are built on the sheet the participants actually get.
+    expect(trainerSheet).toContain('# Fișa participantului');
+    // The guide reuses the manual's worked example and the trainer notes.
+    expect(guide).toContain('Proză.');
+    expect(guide).toContain('# Fișa trainerului');
+    expect(participantSheet).not.toContain('private notes');
+    for (const prompt of prompts.slice(1)) {
+      expect(prompt).toContain('planul de bătaie');
+      expect(prompt).not.toContain('Breakout Rooms');
+    }
+    const report = await read('RAPORT.md');
+    expect(report).toContain('Secunde');
+    expect(report).toContain('| 1-manual-participant.md |');
+  });
+
+  it('leaves thinking on for the module contract only', async () => {
+    const requests = [];
+    await runQualityTest({
+      apiKey: 'test', language: 'ro', moduleIndex: 0, outputDir,
+      fetchImpl: fakeFetch({ requests }),
+    });
+
+    expect(requests[0].thinking).toBeUndefined();
+    expect(requests[0].messages[0].content).toContain('planul de bătaie');
+    expect(requests.slice(1).every(request => request.thinking?.type === 'disabled')).toBe(true);
   });
 
   it('reports truncation, forbidden words and missing block sections', async () => {

@@ -1,14 +1,15 @@
 /**
- * Early quality test (owner decision, 2026-12-03): renders manual, exercise sheet(s), trainer
- * guide and trainer flow for ONE module of the etalon course, using the F3 prompt skeletons
- * unchanged. Local only: no Supabase, no deploy. Slides are out (they depend on F7).
+ * Early quality test (owner decision, 2026-12-03): renders manual, participant sheet(s),
+ * trainer notes, trainer guide and trainer flow for ONE module of the etalon course, from the
+ * prompt skeletons. Local only: no Supabase, no deploy. Slides are out (they depend on F7).
  *
  * This is a measuring instrument, not the F4 renderer.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ModuleContractSchema } from '../src/schemas/moduleContractSchema.ts';
-import { EXERCISE_PROMPT_V1 } from '../supabase/functions/generate-course-content/prompts/exercise-sheet.ts';
+import { EXERCISE_NOTES_PROMPT_V1, EXERCISE_PROMPT_V1 } from '../supabase/functions/generate-course-content/prompts/exercise-sheet.ts';
+import { NATURAL_LANGUAGE_RULES } from '../supabase/functions/generate-course-content/prompts/language-style.ts';
 import { LABEL_KEYS, LOCALIZED_LABELS_PROMPT_V1 } from '../supabase/functions/generate-course-content/prompts/localized-labels.ts';
 import { MANUAL_PROMPT_V1 } from '../supabase/functions/generate-course-content/prompts/participant-manual.ts';
 import { TRAINER_FLOW_PROMPT_V1 } from '../supabase/functions/generate-course-content/prompts/trainer-flow-polish.ts';
@@ -20,8 +21,10 @@ import { COURSE, MODULES, generateValidatedContract } from './m4-contract-harnes
 const MODEL = 'claude-sonnet-5';
 const INPUT_USD_PER_MTOK = 2;
 const OUTPUT_USD_PER_MTOK = 10;
-// Thinking is on by default for this model and counts against max_tokens.
+// Thinking is on by default for this model, is billed as output and counts against max_tokens.
+// Only the module contract keeps it: that is where the design decisions are made.
 const MAX_TOKENS = 16000;
+const NO_THINKING = { type: 'disabled' };
 const START_TIME = '09:00';
 
 const ENGLISH_LABELS = {
@@ -33,6 +36,8 @@ const ENGLISH_LABELS = {
   debrief: 'Debrief', example: 'Example', videoScript: 'Video Script', workspace: 'Workspace',
   timing: 'Timing', observerChecklist: 'Observer Checklist', successIndicators: 'Success Indicators',
   adaptation: 'Adaptation', openingRitual: 'Opening Ritual', closingRitual: 'Closing Ritual',
+  onScreen: 'On Screen', ask: 'Ask', expectedAnswers: 'Expected Answers', ifSilent: 'If Nobody Answers',
+  steps: 'Steps', commonMistakes: 'Common Mistakes',
 };
 
 // Copied from buildEnvConstraints('ONLINE') in the edge function (Deno file, not importable here).
@@ -40,6 +45,26 @@ const ONLINE_CONSTRAINTS = `**ENVIRONMENT: ONLINE (VIRTUAL CLASSROOM — ZOOM/TE
 - INTERACTION: Must use "Breakout Rooms", "Chat Polls", "Miro Board links", "Screen Share".
 - CONSTRAINTS: Max 10 min monologues (Zoom Fatigue). Frequent "Type in chat" prompts.
 - MATERIALS: PDFs, Digital Workbooks, Online Quizzes.`;
+
+// Same constraints for Romanian output, without forcing the English platform terms into the text.
+const ONLINE_CONSTRAINTS_RO = `**ENVIRONMENT: ONLINE (VIRTUAL CLASSROOM — ZOOM/TEAMS)**
+- INTERACTION: Must use breakout rooms ("camere separate"), chat polls ("sondaj în chat"),
+  a shared online board ("tablă comună") and screen sharing ("partajează ecranul").
+- CONSTRAINTS: Max 10 min monologues. Ask people to write in the chat often.
+- MATERIALS: PDF files, a digital workbook, short online quizzes.`;
+
+// Written by the course author (owner, 2026-12-04) as a sample of how they talk to a room.
+const VOICE_SAMPLE_RO = `Cine e și ce face șeful unui șantier (Organigrama pe scurt)
+
+Managerul de proiect este practic „creierul” unui șantier. El face planul de bătaie de la zero, organizează totul și urmărește lucrările pas cu pas. Treaba lui este să se asigure că totul iese exact la calitatea promisă, că nu se depășesc banii stabiliți și că se termină la timp.
+
+El e punctul de legătură dintre toți cei implicați – de la muncitori și ingineri, până la client. Pentru că el răspunde pentru absolut tot ce se întâmplă acolo, trebuie să aibă inițiativă și să ia decizii rapide, dar bine gândite. Tocmai de aceea, trebuie să i se dea mână liberă asupra tuturor lucrurilor care țin de șantier.
+
+Rolul lui este să fie genul de lider care îi adună pe toți la un loc și îi face să tragă la aceeași căruță ca să ducă treaba la bun sfârșit.
+
+La proiectele foarte mari: De obicei, se pune un șef cu greutate din conducerea firmei, care se ocupă doar de acel șantier, cu normă întreagă. El poate fi ajutat de o echipă care are propriul birou (de exemplu, chiar lângă șantier) sau de colegi care lucrează în diferite departamente, în sediul central al firmei.
+
+La proiectele mai mici: Nu e nevoie de cineva dedicat sută la sută, așa că un singur om poate să fie manager pentru mai multe șantiere în același timp.`;
 
 export function fillTemplate(template, values) {
   return template.replace(/\{\{(?!BLOCK_HEADER_TOKEN)([^}]+)\}\}/g, (_match, name) => {
@@ -50,7 +75,9 @@ export function fillTemplate(template, values) {
 
 export function applyBlockHeaders(markdown, contract, expectedIds) {
   const seen = new Set();
-  const text = markdown.replace(/\{\{BLOCK_HEADER_TOKEN\s+([^}]+?)\s*\}\}/g, (token, id) => {
+  // Heading marks the model put before the token are dropped: the renderer writes its own.
+  const headerToken = /(?:^(?:[ \t]*#{1,6})+[ \t]*)?\{\{BLOCK_HEADER_TOKEN\s+([^}]+?)\s*\}\}/gm;
+  const text = markdown.replace(headerToken, (token, id) => {
     const index = contract.blocks.findIndex(block => block.id === id);
     if (index < 0) return token;
     seen.add(id);
@@ -77,6 +104,22 @@ function languageName(language) {
   return language === 'ro' ? 'Romanian' : 'English';
 }
 
+const environmentConstraints = language => (language === 'ro' ? ONLINE_CONSTRAINTS_RO : ONLINE_CONSTRAINTS);
+
+/** The author's voice sample and the shared writing rules. */
+function styleLayer(language) {
+  const sample = language === 'ro'
+    ? [
+      '## VOICE SAMPLE (written by the course author)',
+      'Imitate the rhythm, plainness and everyday idioms. It is about a different field: never',
+      'reuse its content or its examples.',
+      `"""\n${VOICE_SAMPLE_RO}\n"""`,
+      '',
+    ]
+    : [];
+  return [...sample, NATURAL_LANGUAGE_RULES].join('\n');
+}
+
 function tonePreamble(language) {
   const { tone, terminology } = COURSE[language];
   return [
@@ -91,11 +134,13 @@ function tonePreamble(language) {
     `NEVER use: ${terminology.forbidden.join(', ')}.`,
     '',
     '## DELIVERY ENVIRONMENT',
-    ONLINE_CONSTRAINTS,
+    environmentConstraints(language),
     '',
     '## LANGUAGE',
     `Every word of output in ${languageName(language)}. Technical loanwords standard in this language are allowed;`,
     'full sentences in any other language are not.',
+    '',
+    styleLayer(language),
   ].join('\n');
 }
 
@@ -124,7 +169,7 @@ function assemblePrompt(skeleton, { language, unit, values }) {
   ].join('\n\n');
 }
 
-async function callClaude(prompt, { apiKey, workspaceId, fetchImpl }) {
+async function callClaude(prompt, { apiKey, workspaceId, fetchImpl, thinking }) {
   const headers = {
     'content-type': 'application/json',
     'anthropic-version': '2023-06-01',
@@ -139,6 +184,7 @@ async function callClaude(prompt, { apiKey, workspaceId, fetchImpl }) {
     body: JSON.stringify({
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      ...(thinking ? { thinking } : {}),
       messages: [{ role: 'user', content: prompt }],
     }),
   });
@@ -173,13 +219,23 @@ export async function runQualityTest({
 
   const usage = { calls: 0, inputTokens: 0, outputTokens: 0 };
   const problems = [];
-  const costUsd = () =>
-    (usage.inputTokens * INPUT_USD_PER_MTOK + usage.outputTokens * OUTPUT_USD_PER_MTOK) / 1_000_000;
+  const calls = [];
+  const priceUsd = (inputTokens, outputTokens) =>
+    (inputTokens * INPUT_USD_PER_MTOK + outputTokens * OUTPUT_USD_PER_MTOK) / 1_000_000;
+  const costUsd = () => priceUsd(usage.inputTokens, usage.outputTokens);
   const save = (name, text) => writeFile(join(outputDir, name), `${text.trimEnd()}\n`);
 
-  async function ask(name, prompt) {
+  async function ask(name, prompt, { thinking = NO_THINKING } = {}) {
     onProgress(name);
-    const result = await callClaude(prompt, { apiKey, workspaceId, fetchImpl });
+    const started = Date.now();
+    const result = await callClaude(prompt, { apiKey, workspaceId, fetchImpl, thinking });
+    calls.push({
+      name,
+      seconds: Math.round((Date.now() - started) / 1000),
+      words: result.text.split(/\s+/).filter(Boolean).length,
+      outputTokens: result.outputTokens,
+      cost: priceUsd(result.inputTokens, result.outputTokens),
+    });
     usage.calls++;
     usage.inputTokens += result.inputTokens;
     usage.outputTokens += result.outputTokens;
@@ -194,6 +250,7 @@ export async function runQualityTest({
     const { text, missing } = applyBlockHeaders(markdown, contract, expectedIds);
     await save(name, text);
     for (const id of missing) problems.push(`${name}: no section for block ${id}`);
+    if (/^[ \t]*#{1,6}[ \t]+#/m.test(text)) problems.push(`${name}: doubled heading marks`);
     if (!text.trim()) problems.push(`${name}: empty output`);
     if (text.includes('{{')) problems.push(`${name}: unreplaced placeholder`);
     for (const word of course.terminology.forbidden) {
@@ -206,7 +263,8 @@ export async function runQualityTest({
     ({ contract } = await generateValidatedContract({
       language,
       module,
-      generate: prompt => ask('contract.json', prompt),
+      // thinking left at the model default (on)
+      generate: prompt => ask('contract.json', `${prompt}\n\n${styleLayer(language)}`, { thinking: null }),
     }));
   }
   await save('contract.json', JSON.stringify(contract, null, 2));
@@ -225,7 +283,7 @@ export async function runQualityTest({
 
   const values = {
     language: languageName(language),
-    envConstraints: ONLINE_CONSTRAINTS,
+    envConstraints: environmentConstraints(language),
     startTime: START_TIME,
     'label_*': 'the section labels listed here',
     ...Object.fromEntries(LABEL_KEYS.map(key => [`label_${key}`, labels[key]])),
@@ -235,31 +293,42 @@ export async function runQualityTest({
     .filter(block => block.phase === 'APPLICATION')
     .map((block, index) => ({ id: `EX-${moduleIndex + 1}-${index + 1}`, number: index + 1, block }));
 
+  const manual = await ask('1-manual-participant.md', assemblePrompt(MANUAL_PROMPT_V1, { language, unit: contractJson, values }));
   await deliver(
     '1-manual-participant.md',
-    await ask('1-manual-participant.md', assemblePrompt(MANUAL_PROMPT_V1, { language, unit: contractJson, values })),
+    manual,
     contract,
     contract.blocks.filter(block => block.phase !== 'BREAK').map(block => block.id),
   );
 
+  const trainerNotes = [];
   for (const { id, number, block } of exercises) {
-    const name = `2-fisa-exercitiu-${number}.md`;
     const unit = [
       `Exercise ID: ${id}`,
       `Exercise duration: ${block.durationMinutes} minutes`,
       `Module objective: ${contract.objective.statement}`,
       `Parent block and exerciseSpec:\n${JSON.stringify(block, null, 2)}`,
     ].join('\n');
-    await deliver(name, await ask(name, assemblePrompt(EXERCISE_PROMPT_V1, {
-      language, unit, values: { ...values, debriefBloomVerb: block.exerciseSpec.debriefBloomVerb },
-    })), contract);
+    const exerciseValues = { ...values, debriefBloomVerb: block.exerciseSpec.debriefBloomVerb };
+
+    const sheetName = `2-fisa-participant-${number}.md`;
+    const sheet = await ask(sheetName, assemblePrompt(EXERCISE_PROMPT_V1, { language, unit, values: exerciseValues }));
+    await deliver(sheetName, sheet, contract);
+
+    const notesName = `2-fisa-trainer-${number}.md`;
+    const notes = await ask(notesName, assemblePrompt(EXERCISE_NOTES_PROMPT_V1, {
+      language, unit: `${unit}\n\nPARTICIPANT SHEET:\n${sheet}`, values: exerciseValues,
+    }));
+    await deliver(notesName, notes, contract);
+    trainerNotes.push(`TRAINER NOTES FOR ${id} (block ${block.id}):\n${notes}`);
   }
 
   const guideUnit = [
     contractJson,
-    'Exercise sheets already generated:',
-    ...exercises.map(({ id, block }) => `- ${id}: block ${block.id}`),
-  ].join('\n');
+    'PARTICIPANT MANUAL:',
+    manual,
+    ...trainerNotes,
+  ].join('\n\n');
   await deliver(
     '3-ghid-trainer.md',
     await ask('3-ghid-trainer.md', assemblePrompt(TRAINER_GUIDE_PROMPT_V1, { language, unit: guideUnit, values })),
@@ -280,6 +349,12 @@ export async function runQualityTest({
     '',
     `- Modul: ${module.title[language]} (${language.toUpperCase()}, model ${MODEL})`,
     `- Apeluri: ${usage.calls} · tokeni intrare ${usage.inputTokens} · ieșire ${usage.outputTokens} · cost estimat $${costUsd().toFixed(3)}`,
+    '',
+    '## Fiecare apel',
+    '',
+    '| Apel | Secunde | Cuvinte | Tokeni ieșire | Cost ($) |',
+    '|---|---|---|---|---|',
+    ...calls.map(call => `| ${call.name} | ${call.seconds} | ${call.words} | ${call.outputTokens} | ${call.cost.toFixed(3)} |`),
     '',
     '## Probleme găsite automat',
     '',
