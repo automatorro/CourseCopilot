@@ -11,7 +11,27 @@ Convenții:
 
 ---
 
-## ▶ REIA DE AICI (scris 2026-12-04, S20 — test de calitate rulat, așteaptă notele owner-ului)
+## ▶ REIA DE AICI (scris 2026-12-04, S20 — runda 2 implementată, așteaptă rularea owner-ului)
+
+**Task curent:** test de calitate pe un modul, runda 2 din max. 3, înainte de F4.
+**Gata (aprobat de owner):** prompturi (commit `0b68627`) și scriptul de test (commit `e3fc4b2`):
+fișă separată pentru participant și pentru trainer; ghid în pași de 3–5 min, construit pe manual și pe
+fișa trainerului; manual ~700 cuvinte/15 min, cu pași, greșeli frecvente și plan de aplicare; debrief
+pornește de la verbul obiectivului; mostra de exprimare a owner-ului + reguli de limbaj; raționament
+oprit peste tot, mai puțin la contract; titlurile nu se mai dublează; raport cu timp/cost pe apel.
+În plus față de lista aprobată: exemplele inventate se prezintă ca ilustrative, nu ca întâmplări reale.
+**Verificat:** doar cu răspunsuri simulate; **nicio generare reală în runda 2**. Typecheck verde;
+vitest 53/55 (D-003 + testul de rotunjire). Producția nu folosește aceste prompturi.
+**Pasul imediat următor (owner):** `$env:ANTHROPIC_API_KEY = "<cheia>"`, apoi `npm run quality:test`
+(fără `--contract`: se generează un contract nou). Apoi notele din `RAPORT.md`.
+**Criteriu de oprire (propus de Claude, owner nu a obiectat):** după runda 2 owner-ul trebuie să poată
+spune „aș intra în sală cu ele, cu mici retușuri”. Fără salt clar, F4 nu se construiește pe această
+arhitectură; se discută una nouă.
+**De urmărit:** dacă oprirea raționamentului scade calitatea, se repornește pentru ghid și se compară.
+
+---
+
+## ▶ REIA DE AICI — istoric (scris 2026-12-04, S20 — runda 1 evaluată de owner)
 
 **Task curent:** evaluarea testului de calitate pe un modul (runda 1 din max. 3), înainte de F4.
 **Gata:** owner a rulat testul (RO, ONLINE): 6 apeluri, $0.328, 0 probleme automate. Fișiere locale în
