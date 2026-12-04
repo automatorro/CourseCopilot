@@ -695,6 +695,14 @@ Notă (istorică, rezolvată): CI-ul `Deploy Supabase Functions` eșua consecven
 
 Notează aici orice descoperire sau nelămurire care apare în timpul execuției, cu propunere. Owner-ul decide.
 
+### D-030 — Manualul facilitatorului depășește limitele funcției (HTTP 546)
+**Severitate:** blocant, generarea nu se poate termina. **Context (2026-12-04, producție, consola
+owner-ului):** pasul 9/11, `generate_manual_part`, modulul 0 → status 546 (Supabase oprește funcția la
+depășirea limitelor de resurse). „Exemple și povești” a trecut, doar lent. **Cauză probabilă
+(neconfirmată):** `handleGoldenStep` face, într-o singură cerere, câte un apel AI pentru fiecare lecție a
+modulului, și depășește timpul maxim. Rezultatele parțiale se pierd, dar apelurile se facturează.
+**Așteaptă:** diagnosticul SQL de la owner (lecții pe modul, durată și cost pe apel), apoi decizie.
+
 ### D-027 — Revenirea în filă oprește generarea (reparat, așteaptă verificarea în producție)
 **Severitate:** blocant pentru smoke-ul de generare. **Context (2026-12-03, raportat de owner în
 producție).** Lanțul, din citirea codului (nereprodus local): supabase-js emite `SIGNED_IN` când fila
