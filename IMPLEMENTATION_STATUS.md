@@ -23,7 +23,15 @@ răspuns; (b) ghidul nu folosește exemplul lucrat din manual (Nexus) și e prea
 **Cost:** plafonul de $0,50 pe generare nu ajunge pentru un curs în noul flux (estimare 4–6 module:
 $1,3–2, fără slide-uri) — decizie owner înainte de F4.
 **D-030 (HTTP 546):** nu se repară; pașii se înlocuiesc în F4.
-**Pasul imediat următor (owner):** notele pentru crit. 1, 2, 4, 6, 8. Apoi se aplică regula de decizie.
+**Verdict owner (2026-12-04): runda 1 NU trece.** Notele mele sunt prea blânde (le-ar da pe o scară de
+10). Aliniere: doar parțială. Structură: neclar ce e de făcut; limbaj ca o traducere din engleză.
+Profunzime: „deloc ok” (manual scurt). Ton: ~70%. Utilizabilitate: „nu aș intra în sală”. Fișa
+participantului nu are voie să conțină instrucțiuni de facilitator. Cost și timp (~15 min, $0,33/modul)
+inacceptabile pentru planul gratuit. Direcția „poate fi spre bine”.
+**Cauze în prompturile F3:** fișa cere explicit secțiunea de facilitator în același document; ghidul cere
+2–4 fraze pe bloc indiferent de durată și nu primește manualul; manualul cere doar ~350 cuvinte/15 min.
+**Pasul imediat următor:** decizia owner-ului asupra rundei 2 (modificare prompturi + măsurare cost cu
+raționament redus).
 
 ---
 
