@@ -11,7 +11,23 @@ Convenții:
 
 ---
 
-## ▶ REIA DE AICI (scris 2026-12-03, S20 — test timpuriu de calitate gata de rulat)
+## ▶ REIA DE AICI (scris 2026-12-04, S20 — test de calitate rulat, așteaptă notele owner-ului)
+
+**Task curent:** evaluarea testului de calitate pe un modul (runda 1 din max. 3), înainte de F4.
+**Gata:** owner a rulat testul (RO, ONLINE): 6 apeluri, $0.328, 0 probleme automate. Fișiere locale în
+`quality-test-output/2026-12-04T06-16-26-038Z-ro-m1/` (ignorate de git, doar pe mașina owner-ului).
+**Pre-evaluare Claude:** crit. 3 = 4, crit. 5 = 3, crit. 7 = 3, crit. 9 = 4.
+**Defecte găsite manual:** (a) fișa participantului conține instrucțiunile facilitatorului și indicii de
+răspuns; (b) ghidul nu folosește exemplul lucrat din manual (Nexus) și e prea subțire pe blocuri;
+(c) titluri „## ###” în ghid (verificarea automată nu le prinde); (d) „Block 2” rămas în engleză.
+**Cost:** plafonul de $0,50 pe generare nu ajunge pentru un curs în noul flux (estimare 4–6 module:
+$1,3–2, fără slide-uri) — decizie owner înainte de F4.
+**D-030 (HTTP 546):** nu se repară; pașii se înlocuiesc în F4.
+**Pasul imediat următor (owner):** notele pentru crit. 1, 2, 4, 6, 8. Apoi se aplică regula de decizie.
+
+---
+
+## ▶ REIA DE AICI — istoric (scris 2026-12-03, S20 — test timpuriu de calitate gata de rulat)
 
 **Task curent:** test de calitate pe UN modul, înainte de F4-T0 (decizie owner 2026-12-03: „testul
 întâi"; revizuire de plan făcută la poarta M4). F4-T0 așteaptă rezultatul.
