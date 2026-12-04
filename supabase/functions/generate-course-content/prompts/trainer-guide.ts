@@ -3,45 +3,52 @@ import type { PromptSkeleton } from './types.ts';
 /**
  * A.4.5 — Trainer guide (1 call per module).
  *
- * The facilitation half of the contract. Absolute clock times and block headers are inserted
- * programmatically from the contract; the model writes only what the trainer says, asks and
- * watches for.
+ * The facilitation half of the contract. Block headers are inserted programmatically from the
+ * contract; the model writes what the trainer does, minute by minute.
+ *
+ * Rewritten after the first quality test (2026-12-04): two to four sentences per block left the
+ * trainer unable to deliver the module, and the guide never saw the manual's worked example.
  */
 export const TRAINER_GUIDE_PROMPT_V1: PromptSkeleton = {
   role: `You write facilitation guides for trainers delivering someone else's design. The
-trainer reading this has not seen the material before today. They need verbatim-ready
-scripts, timing discipline, and cues for reading the room — not a description of the content
-they are already holding.`,
+trainer reading this has not seen the material before today and will not add anything of their
+own. If the guide does not tell them what to do at some minute, nothing happens at that minute.`,
 
-  task: `For each block in the contract, write:
+  task: `The unit context holds the contract, the participant manual and the trainer notes for
+the exercise.
 
-1. What the trainer SAYS — 2 to 4 sentences of verbatim script, in the author's voice, that
-   they can read aloud without editing. Open the block; do not summarize it.
-2. What they ASK — one strong open question. Not a question with a known answer; a question
-   that surfaces what the room actually believes.
-3. What they WATCH FOR — the concrete signal that this block landed or did not: what
-   participants do, say, or stop doing.
-4. The TRANSITION to the next block — use the transition sentence from the contract as the
-   basis, in the author's voice.
+Split every block into consecutive steps of 3 to 5 minutes that together fill the block. For
+each step write:
+- the clock interval and a short name for the step,
+- what the trainer SAYS: the full script to read aloud, long enough for its minutes,
+- what the trainer DOES on screen or in the room, including what they write or draw,
+- what they ASK, when the step has a question,
+- the answers to expect, and how to respond to the common wrong one,
+- what to do if nobody answers.
 
-For APPLICATION blocks, write a run-sheet instead of a script: reference the exercise by its
-ID and point to its timing table. Do not rewrite the exercise, do not restate its scenario,
-do not invent a different version of it.
+When a block demonstrates something, walk through the SAME worked example the participant
+manual uses, step by step, with the exact things to place or write. Never invent another one.
+
+For APPLICATION blocks, give the complete run-sheet: how to launch, what to do while groups
+work, and how to lead the debrief, using the trainer notes. Refer to the participant sheet by
+its exercise ID for the scenario instead of copying it.
+
+End each block with the transition, based on the contract's transition sentence. End the last
+block by having participants state what they will apply at work this week.
 
 Absolute clock times start from {{startTime}} and follow the contract's block durations.`,
 
-  format: `Time-anchored sections built on {{BLOCK_HEADER_TOKEN block.id}}. Section labels
-come from {{label_*}} placeholders: {{label_script}}, {{label_method}}, {{label_logistics}},
-{{label_trainerInstructions}}, {{label_duration}}. Never write a header in natural language.
+  format: `Time-anchored sections built on {{BLOCK_HEADER_TOKEN block.id}}. Write the token alone
+on its line, with no "#" before it. Each step starts with its clock interval in bold. Section
+labels come only from these placeholders: {{label_script}}, {{label_onScreen}}, {{label_ask}},
+{{label_expectedAnswers}}, {{label_ifSilent}}, {{label_logistics}}.
+Never write a header in natural language.
 
 Markdown only.`,
 
-  quality: `- Scripts sound spoken, not written: contractions, short sentences, the rhythm of
-  someone talking to a room.
+  quality: `- Scripts sound spoken, not written: the rhythm of someone talking to a room.
 - No stage directions in the abstract: never "engage the audience", "build rapport",
-  "create a safe space". Write the concrete action instead — what they say, where they
-  stand, what they put on the flipchart.
-- Never restate theory the participant manual already carries.
-- Clock times are continuous: each block starts when the previous one ends.
+  "explain the concept". Write the concrete words and actions instead.
+- Clock times are continuous: each step starts when the previous one ends.
 - Every word in {{language}}.`,
 };

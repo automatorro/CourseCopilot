@@ -48,10 +48,14 @@ self-sufficient. A field that requires the reader to guess your intent is a defe
      budget"). Do NOT assign names — names are invented later, locally, inside each
      exercise sheet.
    - evidenceOfLearning: what a successful participant visibly does or produces.
-   - debriefBloomVerb: at or above objective.bloomLevel.
+   - debriefBloomVerb: use objective.bloomVerb itself, so the debrief checks the objective
+     before anything else.
+   The activity itself must be a direct performance of objective.bloomVerb on the whole of
+   what the objective names, not on a neighbouring skill.
 
 5. transitions — one sentence per block describing how the trainer moves from this block
-   to the next, referencing what just happened.`,
+   to the next, referencing what just happened. The last one sends participants to apply the
+   result in their own job.`,
 
   format: `Return ONLY valid JSON matching this schema. No markdown fences, no commentary:
 {{schemaJson}}`,

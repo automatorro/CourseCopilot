@@ -76,6 +76,13 @@ export const LABEL_KEYS = [
   'adaptation',
   'openingRitual',
   'closingRitual',
+  // Added after the first quality test (2026-12-04):
+  'onScreen',
+  'ask',
+  'expectedAnswers',
+  'ifSilent',
+  'steps',
+  'commonMistakes',
 ] as const;
 
 export type LabelKey = typeof LABEL_KEYS[number];

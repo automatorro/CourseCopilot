@@ -17,6 +17,7 @@ separat RO și EN. Pragul M6: medie ≥ 4,0 și niciun criteriu < 3.
 | Data | Prompt | Ce s-a schimbat | Scor înainte | Scor după |
 |---|---|---|---|---|
 | 2026-09-30 | *(toate)* | **v1 instalată pe `main`** — cele 7 schelete din § A.4, preluate de pe branch-ul `claude/context-rlv61y` (scrise acolo pe 2026-08-15, D-016) și revizuite față de A.4. Formă comună `PromptSkeleton` (role/task/format/quality), mapată pe `PromptLayers` din index.ts. Singura modificare față de branch: `exercise-sheet` și `trainer-flow-polish` cer headerele lipsă prin `{{label_*}}` noi (workspace, timing, observerChecklist, successIndicators, adaptation, openingRitual, closingRitual — D-017). Fără few-shot-uri (§ A.5). Necablate în orchestrator — asta e F4-T2. | — | — |
+| 2026-12-04 | contract, manual, fișă, ghid | **Revizie după testul de calitate, runda 1 (aprobată de owner; nu e iterație de calibrare F6, deci mai multe modificări deodată).** Fișa se împarte în fișa participantului și notele trainerului; ghidul merge pe pași de 3–5 minute și primește manualul; manualul cere ~700 cuvinte/15 min, pași, greșeli, plan de aplicare; debrieful folosește verbul obiectivului; reguli comune de scriere (`language-style.ts`); 6 etichete noi. | Owner: sub prag | — |
 
 ---
 

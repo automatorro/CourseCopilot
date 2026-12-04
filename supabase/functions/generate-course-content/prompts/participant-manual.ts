@@ -7,6 +7,8 @@ import type { PromptSkeleton } from './types.ts';
  * by the model: the renderer substitutes {{BLOCK_HEADER_TOKEN <blockId>}} with the title and
  * duration taken from the contract (plan § P3), so headers, numbering and timings can never
  * drift from the contract.
+ *
+ * Deepened after the first quality test (2026-12-04): the owner found it far too thin.
  */
 export const MANUAL_PROMPT_V1: PromptSkeleton = {
   role: `You write participant manuals that a learner reads BEFORE the session to prepare,
@@ -18,11 +20,16 @@ slide notes and not a summary.`,
 participant-facing section:
 
 1. Theory as continuous prose. Develop the block's keyPoints into real paragraphs — no
-   bullet walls, no lists standing in for thinking. Anchor each keyPoint with ONE worked
-   example drawn from the audience's world: a situation they recognize, with the reasoning
-   shown step by step, including the part where the obvious answer turns out to be wrong.
+   bullet walls, no lists standing in for thinking. Explain what the idea is, why it holds and
+   when it stops holding. Anchor each keyPoint with ONE worked example drawn from the
+   audience's world, with the reasoning shown step by step, including the part where the
+   obvious answer turns out to be wrong.
 
-2. One reflection prompt per block, referencing THEIR job specifically — not "think about a
+2. The steps to apply it, numbered, so a reader can follow them alone at their desk.
+
+3. The common mistakes: for each, how it shows up and what to do instead.
+
+4. One reflection prompt per block, referencing THEIR job specifically — not "think about a
    time when...", but a prompt tied to the concrete work described in the course context.
    Follow the prompt with visible answer space markers so the printed page has room to write.
 
@@ -30,26 +37,40 @@ For each APPLICATION block, write ONLY a 2–3 sentence bridge: what they are ab
 practice and why it matters now. The full exercise lives on its own sheet — do not restate
 its scenario, instructions or debrief here.
 
+After the last block, add a short plan for applying the module at work in the coming week,
+with space to write: what they will do, with whom, by when, how they will know it worked.
+
 Skip BREAK blocks entirely.`,
 
-  format: `For each block, in contract order, emit exactly:
+  format: `For each block, in contract order, emit:
 
 {{BLOCK_HEADER_TOKEN block.id}}
 
 [prose paragraphs]
 
+{{label_steps}}
+[numbered steps]
+
+{{label_commonMistakes}}
+[mistakes]
+
 {{label_reflection}}
 [reflection prompt, followed by answer space]
 
-Do not write any other headers. Do not number the blocks yourself — the header token
-carries the title, number and duration. All section labels come from {{label_*}}
-placeholders; never write a header in natural language.`,
+For APPLICATION blocks, emit only the header token and the bridge. Close the document with
+{{label_actionPlan}} and its writing space.
 
-  quality: `- Minimum ~350 words of substance per 15 minutes of block time. Substance means
-  explanation and example, not restatement.
+Write each header token alone on its line, with no "#" before it. Do not write any other
+headers. All section labels come from {{label_*}} placeholders; never write a header in
+natural language.`,
+
+  quality: `- Minimum ~700 words of substance per 15 minutes of block time, counted on the
+  blocks that carry theory. Substance means explanation and example, not restatement.
 - No meta-commentary: never write "in this section we will", "as we saw above",
   "this module covers".
 - Never restate or quote the contract JSON.
 - Worked examples are specific: names, numbers, stakes. A generic example is a defect.
+- Introduce invented examples as illustrative cases ("imagine..."), never as real events you
+  know about.
 - Every word in {{language}}.`,
 };
